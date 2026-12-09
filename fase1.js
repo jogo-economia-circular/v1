@@ -15,7 +15,7 @@ const MAX_ERROS = 5;            // erros permitidos até a pilha de lixo vencer
 const TEMPO_RODADA = 90;        // duração da rodada, em segundos
 const META_BASE = 300;          // meta da primeira rodada
 const META_PASSO = 50;          // quanto a meta sobe a cada vitória
-const META_TETO = 500;          // a meta nunca passa disso
+const META_TETO = 600;          // a meta nunca passa disso
 const PONTOS_ACERTO = 10;       // pontos verdes por acerto
 const MOEDAS_ACERTO = 1;        // moedas por acerto
 const BONUS_VITORIA = 20;       // moedas extras ao vencer a rodada
@@ -24,6 +24,8 @@ const VEL_INICIAL = 80;         // velocidade de queda no começo (pixels por se
 const VEL_MAX = 200;            // velocidade de queda no final
 const INTERVALO_INICIAL = 1800; // tempo entre um item e o próximo no começo (milissegundos)
 const INTERVALO_MIN = 800;      // tempo entre itens no final
+const VEL_POR_NIVEL = 0.15;     // cada vitória deixa a queda 15% mais rápida
+const NIVEL_MAX_VEL = 12;        // a partir desse nível, a velocidade para de subir
 
 const PILHA_X = 380;                     // centro da pilha (horizontal)
 const PILHA_Y = 865;                     // base da pilha (escondida atrás das lixeiras)
@@ -180,7 +182,17 @@ function metaAtual() {
 function progressoRodada(cena) {
   return (TEMPO_RODADA - cena.tempo) / TEMPO_RODADA;
 }
-
+/*
+  fatorNivel()
+  O que faz:   calcula o quanto o nível do jogador acelera o jogo: 1 no nível 0,
+               e +VEL_POR_NIVEL a cada vitória, até NIVEL_MAX_VEL.
+               Exemplo com 0.15: nível 0 = 1.0; nível 2 = 1.3; nível 6 = 1.9.
+  Devolve:     o multiplicador de velocidade.
+  Chamada por: velocidadeAtual() e intervaloAtual().
+*/
+function fatorNivel() {
+  return 1 + VEL_POR_NIVEL * Math.min(gameState.nivelFase1, NIVEL_MAX_VEL);
+}
 /*
   velocidadeAtual(cena)
   O que faz:   calcula a velocidade de queda "do momento", fazendo uma interpolação
@@ -190,7 +202,7 @@ function progressoRodada(cena) {
   Chamada por: criarItem(), na hora em que cada item nasce.
 */
 function velocidadeAtual(cena) {
-  return VEL_INICIAL + (VEL_MAX - VEL_INICIAL) * progressoRodada(cena);
+    return (VEL_INICIAL + (VEL_MAX - VEL_INICIAL) * progressoRodada(cena)) * fatorNivel();
 }
 
 /*
@@ -202,7 +214,7 @@ function velocidadeAtual(cena) {
   Chamada por: agendarProximo().
 */
 function intervaloAtual(cena) {
-  return INTERVALO_INICIAL - (INTERVALO_INICIAL - INTERVALO_MIN) * progressoRodada(cena);
+       return (INTERVALO_INICIAL - (INTERVALO_INICIAL - INTERVALO_MIN) * progressoRodada(cena)) / fatorNivel();
 }
 
 /*
